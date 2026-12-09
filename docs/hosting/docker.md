@@ -406,7 +406,7 @@ Steady-state memory sits around **352 MB**, leaving comfortable headroom under a
 The official image ships with the memory tuning that makes 512 MB viable, so no extra configuration is needed:
 
 - **jemalloc** preloaded to reduce memory fragmentation
-- **YJIT** (Ruby's JIT) enabled
+- **YJIT** (Ruby's JIT) enabled; set `DISABLE_YJIT=true` to save some memory at the cost of speed
 - **Puma constrained to 1 worker x 3 threads** (`WEB_CONCURRENCY=1`, `RAILS_MAX_THREADS=3`)
 
 If you run your own process supervisor instead of the official image, set those same values.
