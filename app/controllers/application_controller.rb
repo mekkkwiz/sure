@@ -126,7 +126,7 @@ class ApplicationController < ActionController::Base
     # banner already gates on `Current.user&.super_admin?` and `present?`.
     def current_sidekiq_health
       return @current_sidekiq_health if defined?(@current_sidekiq_health)
-      @current_sidekiq_health = Rails.application.config.app_mode.self_hosted? ? SidekiqHealth.current : nil
+      @current_sidekiq_health = Rails.application.config.app_mode.self_hosted? && !SleepMode.enabled? ? SidekiqHealth.current : nil
     end
 
     def accessible_accounts

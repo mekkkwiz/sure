@@ -23,6 +23,8 @@ class BackgroundJobHealth
 
   class << self
     def current
+      return sleep_mode_snapshot if SleepMode.enabled?
+
       Rails.cache.fetch(CACHE_KEY, expires_in: CACHE_TTL) { compute }
     rescue => e
       Rails.logger.warn("BackgroundJobHealth check failed: #{e.class}: #{e.message}")
@@ -40,6 +42,8 @@ class BackgroundJobHealth
     # Only when a single worker process polls the AI queues: with several, a
     # chat can run on one while another runs background AI jobs.
     def one_ai_thread?
+      return false if SleepMode.enabled?
+
       ai_processes = Sidekiq::ProcessSet.new(false).select { |process| process.queues.intersect?(AI_QUEUES) }
       ai_processes.one? && ai_processes.first.labels.include?(ONE_AI_THREAD_LABEL)
     rescue => e
@@ -58,6 +62,8 @@ class BackgroundJobHealth
     end
 
     def ai_job_running?(queues: AI_QUEUES)
+      return false if SleepMode.enabled?
+
       Sidekiq::WorkSet.new.any? { |_process, _thread, work| queues.include?(work.queue) }
     rescue => e
       Rails.logger.warn("BackgroundJobHealth busy check failed: #{e.class}: #{e.message}")
@@ -86,6 +92,11 @@ class BackgroundJobHealth
           latency: latency.round(1),
           checked_at: Time.current
         }
+      end
+
+      # Jobs run in the web process, so there is no separate worker to watch.
+      def sleep_mode_snapshot
+        { healthy: true, workers: nil, polls_critical_queue: nil, polls_chat_queue: nil, latency: nil, checked_at: Time.current, sleep_mode: true }
       end
 
       def fail_open
