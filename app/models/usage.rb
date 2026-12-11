@@ -46,6 +46,8 @@ class Usage
   private_class_method def self.claim(event, daily_id)
     if event == "web_ui_served_daily"
       Rails.cache.write([ "daily-web-usage", daily_id ], true, expires_in: 2.days, unless_exist: true)
+    elsif SleepMode.enabled?
+      Rails.cache.write([ "daily-installation-usage", event, daily_id ], true, expires_in: 2.days, unless_exist: true)
     else
       # Sidekiq Redis shares installation claims across web/worker processes,
       # including deployments with process-local Rails caches or Sentinel.

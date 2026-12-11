@@ -35,6 +35,8 @@ module SelfHostable
     end
 
     def redis_connected?
+      return true if SleepMode.enabled?
+
       Redis.new.ping
       true
     rescue Redis::CannotConnectError

@@ -69,7 +69,11 @@ Rails.application.configure do
   # want to log everything, set the level to "debug".
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")
 
-  if ENV["REDIS_URL"].present?
+  # SURE_SLEEP_MODE: no persistent Redis connection, so idle hosts can sleep
+  # (app/models/sleep_mode.rb).
+  if ENV["SURE_SLEEP_MODE"] == "true"
+    config.cache_store = :memory_store, { size: 64.megabytes }
+  elsif ENV["REDIS_URL"].present?
     config.cache_store = :redis_cache_store, { url: ENV["REDIS_URL"] }
   end
 
@@ -110,5 +114,10 @@ Rails.application.configure do
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 
   # set REDIS_URL for Sidekiq to use Redis
-  config.active_job.queue_adapter = :sidekiq
+  config.active_job.queue_adapter = if ENV["SURE_SLEEP_MODE"] == "true"
+    # Capped at the Puma thread count; database.yml doubles the pool for it.
+    ActiveJob::QueueAdapters::AsyncAdapter.new(min_threads: 1, max_threads: Integer(ENV.fetch("RAILS_MAX_THREADS", 3)))
+  else
+    :sidekiq
+  end
 end

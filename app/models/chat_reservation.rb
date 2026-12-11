@@ -33,7 +33,11 @@ module ChatReservation
 
   # Marks a chat job as running, interim replies included. Expires with the
   # chat's response timeout in case the worker dies mid-job.
-  def self.while_chat_runs
+  def self.while_chat_runs(&block)
+    SleepMode.enabled? ? yield : with_chat_flag(&block)
+  end
+
+  def self.with_chat_flag
     begin
       Sidekiq.redis { |conn| conn.call("SET", CHAT_KEY, "1", "EX", Chat.response_timeout.to_i) }
     rescue => e
@@ -47,6 +51,7 @@ module ChatReservation
       Rails.logger.warn("ChatReservation chat flag not cleared: #{e.class}: #{e.message}")
     end
   end
+  private_class_method :with_chat_flag
 
   def self.held?
     Sidekiq.redis { |conn| conn.call("EXISTS", KEY) } == 1
