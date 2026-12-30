@@ -93,6 +93,9 @@ class RecurringOccurrencesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "recurring occurrence feedback is localized in German" do
+    # The due label adds the year when the date falls in the next one.
+    travel_to Time.current.change(month: 6, day: 15, hour: 12)
+    @occurrence.update!(original_due_on: Date.current + 5, due_on: Date.current + 5)
     @user.update!(locale: "de")
 
     get recurring_occurrence_url(@occurrence), headers: { "Turbo-Frame" => "drawer" }

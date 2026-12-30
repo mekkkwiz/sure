@@ -1,5 +1,8 @@
 require "sidekiq/web"
 require Rails.root.join("lib/job_usage_tracking")
+require Rails.root.join("lib/transient_redis_pool")
+
+TransientRedisPool.install! if ENV["SURE_SLEEP_MODE"] == "true"
 
 # Optional second authentication layer for /sidekiq. The route itself only
 # exists for signed-in super admins (see SuperAdminConstraint in routes.rb);
