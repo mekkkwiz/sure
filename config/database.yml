@@ -3,6 +3,14 @@ default: &default
   encoding: unicode
   # Embedded Sidekiq shares the web process, so it needs its own share of the pool.
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 3 }.to_i * ((ENV["SIDEKIQ_EMBEDDED"] == "true" || ENV["SURE_SLEEP_MODE"] == "true") ? 2 : 1) %>
+  <% if ENV["SURE_SLEEP_MODE"] == "true" %>
+  # An open connection delays suspension, and closing one restarts the host's idle timer.
+  idle_timeout: 30
+  # The database may be asleep too and refuses connections while it wakes: retry
+  # with growing waits (0.1s, 0.2s, ...) for up to 15 seconds.
+  connection_retries: 16
+  retry_deadline: 15
+  <% end %>
   host: <%= ENV.fetch("DB_HOST") { "127.0.0.1" } %>
   port: <%= ENV.fetch("DB_PORT") { "5432" } %>
   username: <%= ENV.fetch("POSTGRES_USER") { nil } %>

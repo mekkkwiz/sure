@@ -19,6 +19,11 @@ cron. It is opt-in and changes nothing unless `SURE_SLEEP_MODE=true` is set.
 | Rails cache | Redis (when `REDIS_URL` is set) | In memory, 64 MB |
 | Action Cable | Redis | In process |
 | Redis check on every page | `Redis#ping` | Skipped |
+| Sidekiq's Redis connection (admin pages) | Kept open | Closed after each use |
+| Database connections | Closed after 5 idle minutes | Closed after 30 idle seconds |
+| Database asleep or restarting | The request fails | Retries for up to 15 seconds |
+| Application code | All loaded at boot | Loaded on first use |
+| Translations | All locales loaded at boot | Each locale loaded on first use |
 
 Jobs a request enqueues, such as the balance sync after a transaction is
 created through the web UI, the API or MCP, still run right away, in a
@@ -37,10 +42,18 @@ background thread of the web process.
   tick interval (for example `process_financekit_inbox`, every 5 minutes) run
   once per tick instead.
 - **Cold starts.** The first request after the service sleeps waits for Rails
-  to boot, typically 20–30 seconds.
+  to boot, and the first visit to each page is slower while its code loads.
 - **Admin pages that read Sidekiq** (`/sidekiq`, system health, the background
   job console) and the admin market data reset need Redis and Sidekiq, and
   won't work without them.
+
+## If the service stops sleeping
+
+Any outbound packet resets the host's idle timer, including TCP keepalives on
+an open connection. Check the service's network flow logs for a destination
+port that repeats at a steady interval: `6379` is Redis, `5432` the database.
+An open browser tab also keeps the service awake through its Action Cable
+WebSocket.
 
 ## Railway setup
 

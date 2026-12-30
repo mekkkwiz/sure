@@ -64,6 +64,12 @@ if ENV["SIDEKIQ_EMBEDDED"] == "true"
   after_stopped { embedded_sidekiq&.stop }
 end
 
+if ENV["SURE_SLEEP_MODE"] == "true"
+  # Initializers query the database on the main thread, which never exits, so
+  # the pool would keep that connection open for good.
+  after_booted { ActiveRecord::Base.connection_handler.clear_active_connections! }
+end
+
 if rails_env == "development"
   # Specifies a very generous `worker_timeout` so that the worker
   # isn't killed by Puma when suspended by a debugger.

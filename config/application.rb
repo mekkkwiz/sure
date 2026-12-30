@@ -6,6 +6,12 @@ require "rails/all"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
+# Large SDKs that many deployments never call: load each on first use.
+autoload :Anthropic, "anthropic"
+autoload :Octokit, "octokit"
+autoload :Plaid, "plaid"
+autoload :Stripe, "stripe"
+
 module Sure
   # Matches Rails::Application::Finisher#setup_default_session_store for Sure::Application
   # ("_#{railtie_name.chomp("_application")}_session" → "_sure_session").
@@ -18,6 +24,12 @@ module Sure
     # load_defaults enables YJIT; memory-constrained deploys can opt out, since
     # YJIT keeps compiled code in memory.
     config.yjit = ENV["DISABLE_YJIT"] != "true"
+
+    # Sleep mode targets hosts billed by RAM: keep only the locales in use.
+    if ENV["SURE_SLEEP_MODE"] == "true"
+      require_relative "../lib/lazy_locale_backend"
+      I18n.backend = LazyLocaleBackend.new
+    end
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
